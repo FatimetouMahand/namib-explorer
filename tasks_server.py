@@ -1,3 +1,4 @@
+import os
 import re
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
@@ -6,8 +7,8 @@ from http.server import ThreadingHTTPServer
 from navigation_server import NavigationHandler, initialize_navigation
 from server import connect, label
 
-HOST = "127.0.0.1"
-PORT = 8000
+HOST = os.environ.get("HOST", "127.0.0.1")
+PORT = int(os.environ.get("PORT", "8000"))
 MISSION_TIMEZONE = timezone(timedelta(hours=2))
 
 TASK_ROUTE = re.compile(r"/api/tasks/([1-9][0-9]{0,17})")
@@ -131,6 +132,7 @@ class TasksHandler(NavigationHandler):
             day = mission_day()
             refresh_daily_status(db, day)
             status, payload = super().route(db, method, path, data)
+
             if status == 200:
                 schedules = {
                     row["task_id"]: dict(row)
@@ -149,6 +151,7 @@ class TasksHandler(NavigationHandler):
                     ) if schedule else None
 
                 payload["mission_day"] = day
+
             return status, payload
 
         if method == "GET" and path == "/api/assistant":
